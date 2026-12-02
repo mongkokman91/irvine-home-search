@@ -329,6 +329,47 @@
     a.link:hover { text-decoration: underline; }
     textarea { width: 100%; padding: 9px 10px; resize: vertical; }
     input[type="range"] { width: 100%; accent-color: var(--primary); }
+
+    /* Browse homes without opening the full comparison. */
+    header { border: 0; margin-bottom: 6px; }
+    header h1 { font-size: clamp(19px, 4vw, 25px); }
+    header .btn-primary { background: var(--sec); color: var(--fg); border: 1px solid var(--border); }
+    .tab-btn { font-size: 13px; }
+    .browse-model { border: 0; padding: 0; background: transparent; margin: 0 0 16px; }
+    .browse-model summary, .browse-filters summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 5px 0; min-height: 32px; }
+    .model-controls { display:flex; flex-wrap:wrap; gap: 12px; align-items:center; padding: 8px 0 5px; }
+    .model-controls select { min-height: 34px; }
+    .model-legend { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; color:var(--muted); font-size:12px; }
+    .model-legend i { display:inline-block; width:9px;height:9px;border-radius:2px;margin-right:4px; }
+    .cost-mortgage {background:var(--primary);}
+    .cost-tax {background:#d69a41;}
+    .cost-hoa {background:#9399a7;}
+    .browse-filters { margin: 5px 0 7px; }
+    .browse-filters .chips { overflow:visible; flex-wrap:wrap; margin:3px 0 8px; }
+    .home-card { padding:16px; gap:10px; cursor: default; min-width:0; }
+    .home-top { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; }
+    .home-card .card-title { font-size: 17px; margin:3px 0; overflow-wrap:anywhere; }
+    .home-card .sub { font-size:13px; }
+    .home-card .price-mo { font-size: clamp(17px, 4.8vw, 25px); letter-spacing:-.035em; }
+    .cost-caption {font-size:11px;color:var(--muted);text-align:right;}
+    .cost-strip { display:flex; height:5px; gap:2px; border-radius:99px; overflow:hidden; background:var(--border); }
+    .cost-strip span {height:100%;min-width:0;}
+    .home-take {font-size:14px;line-height:1.4;color:var(--fg);margin:0; overflow-wrap:anywhere; }
+    .home-flags { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+    .home-flags .badge { font-size:10px; letter-spacing:.02em; }
+    .home-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; justify-content:space-between; }
+    .home-actions .btn { min-height:40px; font-size:13px; }
+    .home-actions .link { font-size:13px; display:inline-flex; align-items:center; min-height:40px; }
+    .detail-summary {border-top:1px solid var(--border);padding-top:9px;}
+    .detail-summary summary { color: var(--muted); cursor:pointer; padding: 5px 0; font-weight:600; }
+    .detail-summary .meta-line {font-size:14px;margin-top:8px;}
+    .detail-votes button { min-width:40px; min-height:38px; }
+    #modal textarea {font-size:16px;}
+    @media(max-width:359px){
+      .home-card {padding:12px;}
+      .home-card .card-title {font-size:15px;}
+      .home-card .sub {font-size:12px;}
+    }
   </style>
 </head>
 <body>
@@ -365,9 +406,9 @@
       <div>
         <div class="row" style="gap:6px;">
           <h1>Irvine Home Search</h1>
-          <span class="badge b-chk">Dec 1 Sync</span>
+          
         </div>
-        <div class="sub">18 homes · 5 Nov 30 walkthroughs · IUSD priority</div>
+        <div class="sub">18 homes · updated Dec 1</div>
       </div>
       <div class="row">
         <div class="seg">
@@ -385,9 +426,9 @@
       <button class="tab-btn" data-tab="calc" onclick="switchTab('calc')">Calc &amp; Notes</button>
     </nav>
 
-    <section class="bar">
-      <div class="row" style="gap:12px;">
-        <span style="color:var(--muted);font-weight:600;">Monthly Model:</span>
+    <details class="browse-model">
+      <summary>Cost assumptions &amp; chart key</summary>
+      <div class="model-controls">
         <label>Down
           <select id="sel-down" onchange="updateAssumptions()">
             <option value="20" selected>20%</option>
@@ -406,14 +447,19 @@
           </select>
         </label>
       </div>
-      <span style="color:var(--muted);">Incl. 1.0725% tax + CFD + HOA</span>
-    </section>
+      <div class="model-legend" aria-label="Monthly cost chart key">
+        <span><i class="cost-mortgage"></i>Mortgage</span>
+        <span><i class="cost-tax"></i>Tax + assessments</span>
+        <span><i class="cost-hoa"></i>HOA</span>
+        <span>Excludes insurance.</span>
+      </div>
+    </details>
 
     <main id="panel-shortlist"></main>
     <main id="panel-compare" class="hidden"></main>
     <main id="panel-all" class="hidden">
       <input id="q" type="search" placeholder="Search address, village, or note..." oninput="renderAll()" />
-      <div id="chips" class="chips"></div>
+      <details class="browse-filters"><summary id="filter-summary">Filters</summary><div id="chips" class="chips"></div></details>
       <div id="all-list"></div>
     </main>
     <main id="panel-calc" class="hidden"></main>
@@ -736,49 +782,47 @@
       if (!state.votes[id]) state.votes[id] = {};
       state.votes[id][state.user] = state.votes[id][state.user] === k ? null : k;
       save(); render();
+      const voteRow = e.currentTarget.closest('.detail-votes');
+      if (voteRow) voteRow.querySelectorAll('button[data-vote]').forEach(b => {
+        const active = state.votes[id][state.user] === b.dataset.vote;
+        b.classList.toggle('sel', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
     }
 
-    function cardHtml(h, compact) {
+    const quickTakes = {
+      '221-canterbury': 'More room and a driveway; get a fire insurance quote.',
+      '446-chorus': 'Turnkey interior and good guest parking; check the annual assessments.',
+      '379-sawbuck': 'Dog-ready yard and upgraded kitchen; tight spacing and alley access.',
+      '4-carson': 'Lowest monthly estimate of the five toured; verify the renovation scope.',
+      '213-birdseye': 'Landscaped, move-in-ready home; smaller lot and higher fire risk.'
+    };
+    function costStrip(h, offer) {
+      const total = calcMo(h, offer);
+      const tax = Math.round((offer * .010725 + h.cfd) / 12);
+      const parts = [Math.max(0, total - tax - h.hoa), tax, h.hoa];
+      return `<div class="cost-strip" role="img" aria-label="Monthly breakdown: mortgage ${fmtM(parts[0])}; taxes and assessments ${fmtM(parts[1])}; HOA ${fmtM(parts[2])}." title="Mortgage ${fmtM(parts[0])} · Tax + assessments ${fmtM(parts[1])} · HOA ${fmtM(parts[2])}">${['mortgage','tax','hoa'].map((k, i) => parts[i] ? `<span class="cost-${k}" style="flex:${parts[i]}"></span>` : '').join('')}</div>`;
+    }
+    function cardHtml(h) {
       const offer = state.offers[h.id] || h.targetPrice;
-      const mo = calcMo(h, offer);
-      const v = state.votes[h.id] || {};
-      return `
-        <article class="card" onclick="openModal('${h.id}')">
-          <div class="card-top">
-            <div>
-              <div class="row" style="gap:6px;">${badgeHtml(h)}<span class="sub">${h.toured}</span></div>
-              <h2 class="card-title">${h.name}</h2>
-              <div class="sub">${h.area}</div>
-            </div>
-            <div>
-              <div class="price-mo tabular">${fmtM(mo)}<span style="font-size:11px;font-weight:500;color:var(--muted);">/mo</span></div>
-              <div class="price-sub tabular">${offer !== h.listPrice ? `Offer ${fmtShort(offer)} (List ${fmtShort(h.listPrice)})` : `List ${fmtShort(h.listPrice)}`}</div>
-            </div>
+      return `<article class="card home-card">
+        <div class="home-top">
+          <div>
+            <h2 class="card-title">${h.name}</h2>
+            <div class="sub">${h.beds} bd · ${h.baths} ba · ${h.sqft.toLocaleString()} sq ft</div>
           </div>
-          <div class="pills">
-            <span class="pill">${h.beds}bd/${h.baths}ba · ${h.sqft.toLocaleString()} sf</span>
-            <span class="pill">HOA $${h.hoa} · CFD $${h.cfd.toLocaleString()}</span>
-            ${fireHtml(h)}
-            ${h.firstFloorBed ? '<span class="pill">1st-Fl Bed</span>' : ''}
-            ${h.driveway ? '<span class="pill">2-Car Driveway</span>' : ''}
+          <div><div class="price-mo tabular">${fmtM(calcMo(h, offer))}</div><div class="cost-caption">est. per month</div></div>
+        </div>
+        ${costStrip(h, offer)}
+        <p class="home-take">${quickTakes[h.id] || h.catchText}</p>
+        <div class="home-actions">
+          <div class="home-flags">${badgeHtml(h)} ${h.fireZone === 'Clear' ? '' : '<span class="badge b-cut">Very high fire risk</span>'}</div>
+          <div class="row">
+            ${h.touredNov30 ? `<a class="link" href="${h.link}" target="_blank" rel="noopener">Watch</a>` : ''}
+            <button class="btn btn-sec" onclick="openModal('${h.id}')" aria-label="Details for ${h.name}">Details</button>
           </div>
-          ${compact ? `<p class="meta-line"><span>${h.verdict}</span></p>` : `
-            <div class="divider">
-              <p class="meta-line"><strong>Yard &amp; Dog:</strong> <span>${h.yard}</span></p>
-              <p class="meta-line" style="margin-bottom:0;"><strong>Catch:</strong> <span>${h.catchText}</span></p>
-            </div>
-          `}
-          <div class="vote-bar" onclick="event.stopPropagation()">
-            <div class="row" style="gap:4px;">
-              ${VOTES.map(o => `<button class="vote-btn ${v[state.user] === o.k ? 'sel' : ''}" onclick="vote('${h.id}','${o.k}',event)">${o.i}</button>`).join('')}
-              <span class="sub" style="margin-left:4px;">Al ${vIcon(v.al)} · Jainy ${vIcon(v.jainy)}</span>
-            </div>
-            <div class="row" style="gap:8px;">
-              ${h.extraLink ? `<a class="link" style="font-size:12px;" href="${h.extraLink}" target="_blank" rel="noopener">${h.extraLinkLabel}</a>` : ''}
-              <a class="btn btn-sec" href="${h.link}" target="_blank" rel="noopener">${h.linkLabel} ↗</a>
-            </div>
-          </div>
-        </article>`;
+        </div>
+      </article>`;
     }
 
     function renderShortlist() {
@@ -812,7 +856,9 @@
     }
     function toggleF(k) { state.filters[k] = !state.filters[k]; renderAll(); }
     function renderAll() {
-      const defs = [['activeOnly', 'Hide Cuts (11)'], ['clearFire', 'Clear Fire Zone'], ['firstBed', '1st-Fl Bed'], ['driveway', '2-Car Driveway'], ['under12k', '≤ $12K/mo']];
+      const defs = [['activeOnly', 'Hide cuts'], ['clearFire', 'Clear fire zone'], ['firstBed', 'First-floor bed'], ['driveway', 'Two-car driveway'], ['under12k', '≤ $12K/mo']];
+      const n = defs.filter(([key]) => state.filters[key]).length;
+      document.getElementById('filter-summary').textContent = n ? 'Filters · ' + n + ' on' : 'Filters';
       document.getElementById('chips').innerHTML = defs.map(([k, l]) => `<button class="chip ${state.filters[k] ? 'on' : ''}" onclick="toggleF('${k}')">${l}</button>`).join('');
       const q = (document.getElementById('q').value || '').trim().toLowerCase();
       const list = HOMES.filter(h => {
@@ -825,7 +871,7 @@
         return true;
       });
       document.getElementById('all-list').innerHTML = list.length
-        ? `<div class="sub" style="margin-bottom:8px;">Showing ${list.length} of ${HOMES.length} homes · tap any card to adjust offer price or add notes</div><div class="grid">${list.map(h => cardHtml(h, true)).join('')}</div>`
+        ? `<div class="sub" style="margin-bottom:8px;">${list.length} of ${HOMES.length} homes</div><div class="grid">${list.map(h => cardHtml(h, true)).join('')}</div>`
         : `<div class="card" style="text-align:center;color:var(--muted);">No homes match these filters.</div>`;
     }
     function renderCalc() {
@@ -847,6 +893,7 @@
         </div>`;
     }
 
+    const safeNote = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     function openModal(id) {
       const h = HOMES.find(x => x.id === id);
       const offer = state.offers[h.id] || h.targetPrice;
@@ -855,10 +902,15 @@
       const myN = (state.notes[h.id] && state.notes[h.id][state.user]) || '';
       const otherU = state.user === 'al' ? 'jainy' : 'al';
       const otherN = (state.notes[h.id] && state.notes[h.id][otherU]) || '';
+      const myVote = state.votes[h.id]?.[state.user];
       document.getElementById('modal').innerHTML = `
         <div class="card-top">
           <div><div class="row" style="gap:6px;">${badgeHtml(h)} ${fireHtml(h)}</div><h2 class="card-title" style="font-size:17px;">${h.name}</h2><div class="sub">${h.area} · ${h.schools}</div></div>
           <button class="btn btn-sec" onclick="closeModal()">Close</button>
+        </div>
+        <div class="row detail-votes" aria-label="Your vote">
+          <span class="sub">Your vote</span>
+          ${VOTES.map(o => `<button type="button" class="vote-btn ${myVote === o.k ? 'sel' : ''}" data-vote="${o.k}" aria-label="${o.k}" aria-pressed="${myVote === o.k}" onclick="vote('${h.id}','${o.k}',event)">${o.i}</button>`).join('')}
         </div>
         <div class="stat-box">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
@@ -874,16 +926,16 @@
           <div class="stat-box"><div class="k">1st-Floor Bed</div><div class="v">${h.firstFloorBedText}</div></div>
           <div class="stat-box"><div class="k">Driveway</div><div class="v">${h.drivewayText}</div></div>
         </div>
-        <div style="font-size:12px;">
+        <details class="detail-summary"><summary>Walkthrough notes</summary>
           <p class="meta-line"><strong>Yard &amp; Dog:</strong> <span>${h.yard}</span></p>
           <p class="meta-line"><strong>Kitchen:</strong> <span>${h.kitchen}</span></p>
           <p class="meta-line"><strong>Verdict:</strong> <span>${h.verdict}</span></p>
           <p class="meta-line"><strong>Catch:</strong> <span>${h.catchText}</span></p>
-        </div>
+        </details>
         <div>
           <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">${state.user === 'al' ? 'Al' : 'Jainy'}'s Note</label>
-          <textarea rows="2" placeholder="Add your note..." oninput="setNote('${h.id}',this.value)">${myN}</textarea>
-          ${otherN ? `<p class="sub" style="margin-top:6px;"><strong>${otherU === 'al' ? 'Al' : 'Jainy'}:</strong> ${otherN}</p>` : ''}
+          <textarea rows="2" placeholder="Add your note..." oninput="setNote('${h.id}',this.value)">${safeNote(myN)}</textarea>
+          ${otherN ? `<p class="sub" style="margin-top:6px;"><strong>${otherU === 'al' ? 'Al' : 'Jainy'}:</strong> ${safeNote(otherN)}</p>` : ''}
         </div>
         <div class="row">
           <a class="btn btn-primary" style="flex:1;padding:10px;" href="${h.link}" target="_blank" rel="noopener">${h.linkLabel} ↗</a>
@@ -913,7 +965,7 @@
         const v = state.votes[h.id]?.[state.user], nt = state.notes[h.id]?.[state.user];
         if (v || nt) { n++; lines.push(`${vIcon(v)} ${h.name} (${fmtM(calcMo(h))}/mo)${nt ? ' — ' + nt : ''}`); }
       });
-      if (!n) lines.push('(Tap ❤️/👍/🤔/👎 on homes to vote!)');
+      if (!n) lines.push('(Open Details on a home to vote.)');
       lines.push('\nOpen & merge picks: ' + syncUrl);
       const txt = lines.join('\n');
       if (navigator.share) {
