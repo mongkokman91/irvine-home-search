@@ -370,6 +370,47 @@
       .home-card .card-title {font-size:15px;}
       .home-card .sub {font-size:12px;}
     }
+
+    /* Decision brief: show the conclusion before the property inventory. */
+    :root {color-scheme:light;--bg:#f4f6f8;--card:#fff;--fg:#142332;--muted:#4d6070;--border:#d9e3e8;--primary:#124e61;--primary-fg:#fff;--sec:#eaf1f3;--sec-fg:#16394a;--link:#155e75;--success:#1f6a53;--success-bg:#e1f2e9;--warn:#85520d;--warn-bg:#fff2d7;--err:#a13b2b;--err-bg:#faece6;--shadow:none;}
+    .wrap {max-width:1120px}
+    header {margin-bottom:12px}
+    .tabs {margin-bottom:12px}
+    .exec {display:grid;grid-template-columns:1fr;gap:12px;margin:8px 0 24px;}
+    .exec-main {padding:clamp(19px,4vw,34px);border-radius:18px;background:#123847;color:#fff;}
+    .exec-kicker {font-size:11px;font-weight:750;letter-spacing:.13em;text-transform:uppercase;color:#d1e7e9;margin:0 0 8px;}
+    .exec-main h2 {font-size:clamp(27px,6vw,41px);line-height:1.02;letter-spacing:-.035em;margin:0 0 12px;max-width:18ch;}
+    .exec-main p:not(.exec-kicker) {font-size:15px;line-height:1.45;margin:0;color:#d9e9ed;max-width:54ch;}
+    .exec-metrics {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+    .exec-metric {border-top:1px solid #4b6874;padding-top:9px;min-width:0}
+    .exec-metric strong {font-size:clamp(20px,5vw,29px);display:block;letter-spacing:-.025em;}
+    .exec-metric span {font-size:12px;color:#d9e9ed;}
+    .exec-chart {background:var(--card);border:1px solid var(--border);border-radius:18px;padding:clamp(15px,3vw,22px);}
+    .exec-chart h2 {font-size:18px;margin:0 0 3px;}
+    .exec-note {color:var(--muted);font-size:12px;line-height:1.4;margin:0;}
+    .exec-bars {display:grid;gap:9px;margin:12px 0;}
+    .exec-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;font-size:13px;}
+    .exec-row a {color:var(--fg);font-weight:650;}
+    .exec-track {height:7px;grid-column:1 / -1;border-radius:30px;background:#e8eef1;overflow:hidden;}
+    .exec-fill {height:100%;display:block;background:#42788a;border-radius:30px;}
+    .exec-row:first-child .exec-fill {background:#1b7562;}
+    .toured-heading {display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 10px;}
+    .toured-heading h2 {font-size:22px;margin:0;}
+    .exec-gallery {display:grid;grid-template-columns:1fr;gap:14px;}
+    .photo-card {padding:0;overflow:hidden;gap:0;position:relative;}
+    .property-photo {display:block;position:relative;margin:0;aspect-ratio:16/9;background:#dbe9ec;overflow:hidden;}
+    .property-photo img {width:100%;height:100%;display:block;object-fit:cover;}
+    .property-photo .photo-label {position:absolute;bottom:8px;left:8px;right:auto;color:#fff;background:#17313bea;padding:4px 7px;border-radius:4px;font-size:10px;font-weight:700;}
+    .property-photo .photo-fallback {position:absolute;inset:0;display:grid;place-content:center;color:#365764;font-size:13px;}
+    .photo-content {display:flex;flex-direction:column;gap:9px;padding:14px 16px 12px;flex:1;}
+    .photo-content .home-actions {margin-top:auto;}
+    .photo-content .home-take {min-height:2.8em;}
+    .photo-content .home-top {align-items:start}
+    .photo-content .price-mo {font-size:21px}
+    .photo-content .card-title {margin:0 0 5px;font-size:17px;}
+    .photo-content .sub {font-size:12px;}
+    @media(min-width:700px){.exec {grid-template-columns:minmax(0, 1fr) minmax(0, 1.2fr);} .exec-gallery {grid-template-columns:repeat(2,minmax(0,1fr));}}
+    @media(min-width:1020px){.exec-gallery {grid-template-columns:repeat(3,minmax(0,1fr));}}
   </style>
 </head>
 <body>
@@ -420,7 +461,7 @@
     </header>
 
     <nav class="tabs">
-      <button class="tab-btn" data-tab="shortlist" onclick="switchTab('shortlist')">Top 5 Toured</button>
+      <button class="tab-btn" data-tab="shortlist" onclick="switchTab('shortlist')">Decision Brief</button>
       <button class="tab-btn" data-tab="compare" onclick="switchTab('compare')">Head-to-Head</button>
       <button class="tab-btn" data-tab="all" onclick="switchTab('all')">All 18 Homes</button>
       <button class="tab-btn" data-tab="calc" onclick="switchTab('calc')">Calc &amp; Notes</button>
@@ -794,7 +835,7 @@
       '221-canterbury': 'More room and a driveway; get a fire insurance quote.',
       '446-chorus': 'Turnkey interior and good guest parking; check the annual assessments.',
       '379-sawbuck': 'Dog-ready yard and upgraded kitchen; tight spacing and alley access.',
-      '4-carson': 'Lowest monthly estimate of the five toured; verify the renovation scope.',
+      '4-carson': 'Lowest modeled cost among the toured homes without the very-high fire flag; verify the renovation scope.',
       '213-birdseye': 'Landscaped, move-in-ready home; smaller lot and higher fire risk.'
     };
     function costStrip(h, offer) {
@@ -825,8 +866,52 @@
       </article>`;
     }
 
+    const propertyPhotos = {"221-canterbury":["https://ssl.cdn-redfin.com/photo/45/bigphoto/016/OC26091016_1_0.jpg","https://www.redfin.com/CA/Irvine/221-Canterbury-92618/home/201590132","Builder model photo"],"446-chorus":["https://ssl.cdn-redfin.com/photo/45/bigphoto_hybrid/676/OC26251676_18_0.webp","https://www.redfin.com/CA/Irvine/446-Chorus-92618/home/188061008","Listing photo"],"379-sawbuck":["https://ssl.cdn-redfin.com/photo/45/bigphoto_hybrid/436/OC26231436_18_2.webp","https://www.redfin.com/CA/Irvine/379-Sawbuck-92618/home/173436636","Listing photo"],"4-carson":["https://ssl.cdn-redfin.com/photo/45/bigphoto/025/OC26211025_8_0.jpg","https://www.redfin.com/CA/Irvine/4-Carson-92620/home/4780499","Listing photo"],"213-birdseye":["https://ssl.cdn-redfin.com/photo/45/bigphoto_hybrid/294/OC26222294_1_0.webp","https://www.redfin.com/CA/Irvine/213-Birdseye-92618/home/206233506","Builder listing photo"]};
+    const addressOnly = h => h.name.split(' (')[0];
+    function photoHtml(h) {
+      const [src,listing,label] = propertyPhotos[h.id];
+      return `<a class="property-photo" href="${listing}" target="_blank" rel="noopener" aria-label="Open the listing gallery for ${addressOnly(h)}">
+        <img src="${src}" referrerpolicy="no-referrer" loading="lazy" decoding="async" alt="${label} for ${addressOnly(h)}" onerror="this.hidden=true; this.style.display='none'; this.nextElementSibling.classList.remove('hidden')" />
+        <span class="photo-fallback hidden">Open listing gallery</span><span class="photo-label">${label} · Redfin / CRMLS</span></a>`;
+    }
+    function photoCard(h) {
+      return `<article class="card home-card photo-card" id="tour-${h.id}">${photoHtml(h)}
+        <div class="photo-content">
+          <div class="home-top"><div><h3 class="card-title">${addressOnly(h)}</h3><div class="sub">${h.beds} beds · ${h.sqft.toLocaleString()} sq ft</div></div>
+          <div><div class="price-mo tabular">${fmtM(calcMo(h))}</div><div class="cost-caption">est. / month</div></div></div>
+          <p class="home-take">${quickTakes[h.id]}</p>
+          <div class="home-actions"><a class="link" href="${h.link}" target="_blank" rel="noopener">Walkthrough</a>
+          <button class="btn btn-sec" aria-label="Details for ${addressOnly(h)}" onclick="openModal('${h.id}')">Details</button></div>
+        </div></article>`;
+    }
     function renderShortlist() {
-      document.getElementById('panel-shortlist').innerHTML = `<div class="grid">${HOMES.filter(h => h.touredNov30).map(h => cardHtml(h, false)).join('')}</div>`;
+      const t5 = HOMES.filter(h => h.touredNov30);
+      const ranked = t5.slice().sort((a,b)=>calcMo(a)-calcMo(b));
+      const min = ranked[0], high = ranked[ranked.length-1], spread = calcMo(high)-calcMo(min);
+      const alternative = min.id === '4-carson' ? 'Check 213 Birdseye if low maintenance matters more than extra yard space.' : 'Compare it with 4 Carson if a bigger yard and no HOA matter more.';
+      const axisMax = Math.ceil(calcMo(high)/1000)*1000;
+      document.getElementById('panel-shortlist').innerHTML = `
+        <section class="exec" aria-label="Irvine decision summary">
+          <div class="exec-main">
+            <p class="exec-kicker">Irvine decision brief</p>
+            <h2>Five homes. Two clear tradeoffs.</h2>
+            <p>At current offer assumptions, ${addressOnly(min)} costs least before insurance. ${alternative}</p>
+            <div class="exec-metrics">
+              <div class="exec-metric"><strong>${fmtM(calcMo(min))}/mo</strong><span>Lowest modeled monthly cost</span></div>
+              <div class="exec-metric"><strong>${fmtM(spread)}/mo</strong><span>Gap between lowest and highest</span></div>
+            </div>
+          </div>
+          <section class="exec-chart" aria-label="Estimated monthly cost by home">
+            <h2>Monthly cost, ranked</h2>
+            <p class="exec-note">${state.downPct}% down · ${state.ratePct}% rate · modeled offer prices</p>
+            <div class="exec-bars">
+              ${ranked.map(h=>`<div class="exec-row"><a href="#tour-${h.id}">${addressOnly(h)}</a><strong class="tabular">${fmtM(calcMo(h))}</strong><div class="exec-track" aria-hidden="true"><span class="exec-fill" style="width:${calcMo(h)/axisMax*100}%"></span></div></div>`).join('')}
+            </div>
+            <p class="exec-note">Mortgage, tax, assessments and HOA. Excludes insurance. Tracker data from Dec 1; check listings for current asking prices.</p>
+          </section>
+        </section>
+        <div class="toured-heading"><h2>The five toured homes</h2><span class="exec-note">Nov 30 walkthroughs</span></div>
+        <div class="exec-gallery">${t5.map(photoCard).join('')}</div>`;
     }
     function renderCompare() {
       const t5 = HOMES.filter(h => h.touredNov30);
