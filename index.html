@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Irvine Homes" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <title>Irvine Home Search</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --sec: #f1f5f9;
+      --sec-fg: #0f172a;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --err: #b91c1c;
+      --err-bg: #fee2e2;
+      --link: #2563eb;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --card: #111827;
+        --border: #1f2937;
+        --fg: #f8fafc;
+        --muted: #94a3b8;
+        --primary: #3b82f6;
+        --primary-fg: #ffffff;
+        --sec: #1e293b;
+        --sec-fg: #f1f5f9;
+        --success: #4ade80;
+        --success-bg: rgba(34, 197, 94, 0.16);
+        --warn: #fbbf24;
+        --warn-bg: rgba(245, 158, 11, 0.16);
+        --err: #f87171;
+        --err-bg: rgba(239, 68, 68, 0.16);
+        --link: #60a5fa;
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .hidden { display: none !important; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: calc(12px + env(safe-area-inset-top)) 14px calc(84px + env(safe-area-inset-bottom));
+    }
+    /* PIN Gate */
+    #pin-gate {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .pin-card {
+      width: 100%;
+      max-width: 340px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+    .pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin: 20px 0 12px;
+    }
+    .pin-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      transition: all 0.15s;
+    }
+    .pin-dot.filled { background: var(--primary); border-color: var(--primary); transform: scale(1.1); }
+    .pin-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .pin-key {
+      height: 54px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--sec);
+      color: var(--fg);
+      font-size: 20px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pin-key:active { transform: scale(0.95); opacity: 0.85; }
+    .pin-err { color: var(--err); font-size: 12px; min-height: 18px; margin-top: 6px; }
+
+    /* Header & Controls */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .seg {
+      display: inline-flex;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 2px;
+    }
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .seg button.active { background: var(--primary); color: var(--primary-fg); }
+    .btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .btn-primary { background: var(--primary); color: var(--primary-fg); }
+    .btn-sec { background: var(--sec); color: var(--sec-fg); border: 1px solid var(--border); }
+    .btn:active { transform: scale(0.97); }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-bottom: 12px;
+      padding-bottom: 2px;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+
+    /* Assumptions bar */
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 12px;
+      margin-bottom: 14px;
+    }
+    select, input[type="search"], textarea {
+      background: var(--bg);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 12px;
+    }
+    select { padding: 4px 6px; font-weight: 600; }
+    input[type="search"] { width: 100%; padding: 10px 12px; font-size: 14px; border-radius: 12px; background: var(--card); }
+
+    /* Grid & Cards */
+    .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 720px) { .grid { grid-template-columns: 1fr 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .card-title { margin: 4px 0 2px; font-size: 15px; font-weight: 700; line-height: 1.25; }
+    .price-mo { font-size: 17px; font-weight: 800; text-align: right; white-space: nowrap; }
+    .price-sub { font-size: 11px; color: var(--muted); text-align: right; white-space: nowrap; }
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; display: inline-block; }
+    .b-top { background: var(--success-bg); color: var(--success); }
+    .b-cont { background: var(--warn-bg); color: var(--warn); }
+    .b-chk { background: var(--sec); color: var(--sec-fg); }
+    .b-cut { background: var(--err-bg); color: var(--err); }
+    .divider { border-top: 1px solid var(--border); padding-top: 8px; }
+    .meta-line { font-size: 12px; margin: 0 0 4px; }
+    .meta-line span { color: var(--muted); }
+    .vote-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+    .vote-btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 13px;
+      cursor: pointer;
+      opacity: 0.78;
+    }
+    .vote-btn.sel { opacity: 1; border-color: var(--primary); background: rgba(37, 99, 235, 0.14); }
+    .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 8px 0 12px; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.on { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+
+    /* Compare */
+    .cmp-pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .cmp-pickers select { width: 100%; padding: 9px 10px; border-radius: 12px; background: var(--card); }
+    .cmp-box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    .cmp-row { padding: 11px 13px; border-bottom: 1px solid var(--border); }
+    .cmp-row:last-child { border-bottom: 0; }
+    .cmp-lbl { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 5px; }
+    .cmp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 12px; }
+    .cmp-cols > div:last-child { border-left: 1px solid var(--border); padding-left: 12px; }
+
+    /* Modal Sheet */
+    #modal-bg {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(0, 0, 0, 0.55);
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    @media (min-width: 640px) { #modal-bg { align-items: center; padding: 16px; } }
+    #modal {
+      width: 100%; max-width: 520px; max-height: 88dvh; overflow-y: auto;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px 20px 0 0; padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    @media (min-width: 640px) { #modal { border-radius: 20px; padding: 20px; } }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; font-size: 12px; }
+    .stat-box .k { color: var(--muted); font-size: 11px; }
+    .stat-box .v { font-weight: 700; margin-top: 2px; }
+    .bar-track { height: 8px; border-radius: 999px; background: var(--bg); overflow: hidden; margin-top: 4px; }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--primary); }
+    .bar-fill.warn { background: var(--warn); }
+    #toast {
+      position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 80;
+      background: var(--fg); color: var(--bg); padding: 9px 16px;
+      border-radius: 999px; font-size: 12px; font-weight: 600;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    }
+    a.link { color: var(--link); font-weight: 600; text-decoration: none; }
+    a.link:hover { text-decoration: underline; }
+    textarea { width: 100%; padding: 9px 10px; resize: vertical; }
+    input[type="range"] { width: 100%; accent-color: var(--primary); }
+  </style>
+</head>
+<body>
+  <!-- 4-Digit Passcode Gate -->
+  <div id="pin-gate">
+    <div class="pin-card">
+      <div style="font-size:28px;margin-bottom:6px;">🏡</div>
+      <h1 style="font-size:18px;">Irvine Home Search</h1>
+      <p class="sub">Enter 4-digit passcode to unlock</p>
+      <div class="pin-dots" id="pin-dots">
+        <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+      </div>
+      <div class="pin-err" id="pin-err"></div>
+      <div class="pin-pad">
+        <button class="pin-key" onclick="pinTap('1')">1</button>
+        <button class="pin-key" onclick="pinTap('2')">2</button>
+        <button class="pin-key" onclick="pinTap('3')">3</button>
+        <button class="pin-key" onclick="pinTap('4')">4</button>
+        <button class="pin-key" onclick="pinTap('5')">5</button>
+        <button class="pin-key" onclick="pinTap('6')">6</button>
+        <button class="pin-key" onclick="pinTap('7')">7</button>
+        <button class="pin-key" onclick="pinTap('8')">8</button>
+        <button class="pin-key" onclick="pinTap('9')">9</button>
+        <button class="pin-key" style="font-size:13px;" onclick="pinClear()">Clear</button>
+        <button class="pin-key" onclick="pinTap('0')">0</button>
+        <button class="pin-key" style="font-size:16px;" onclick="pinBack()">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app" class="wrap hidden">
+    <header>
+      <div>
+        <div class="row" style="gap:6px;">
+          <h1>Irvine Home Search</h1>
+          <span class="badge b-chk">Dec 1 Sync</span>
+        </div>
+        <div class="sub">18 homes · 5 Nov 30 walkthroughs · IUSD priority</div>
+      </div>
+      <div class="row">
+        <div class="seg">
+          <button id="u-al" onclick="setUser('al')">Al</button>
+          <button id="u-jainy" onclick="setUser('jainy')">Jainy</button>
+        </div>
+        <button class="btn btn-primary" onclick="sharePicks()">Share Picks</button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab-btn" data-tab="shortlist" onclick="switchTab('shortlist')">Top 5 Toured</button>
+      <button class="tab-btn" data-tab="compare" onclick="switchTab('compare')">Head-to-Head</button>
+      <button class="tab-btn" data-tab="all" onclick="switchTab('all')">All 18 Homes</button>
+      <button class="tab-btn" data-tab="calc" onclick="switchTab('calc')">Calc &amp; Notes</button>
+    </nav>
+
+    <section class="bar">
+      <div class="row" style="gap:12px;">
+        <span style="color:var(--muted);font-weight:600;">Monthly Model:</span>
+        <label>Down
+          <select id="sel-down" onchange="updateAssumptions()">
+            <option value="20" selected>20%</option>
+            <option value="25">25%</option>
+            <option value="30">30%</option>
+            <option value="35">35%</option>
+          </select>
+        </label>
+        <label>Rate
+          <select id="sel-rate" onchange="updateAssumptions()">
+            <option value="5.75">5.75%</option>
+            <option value="6.00">6.00%</option>
+            <option value="6.25" selected>6.25%</option>
+            <option value="6.50">6.50%</option>
+            <option value="6.75">6.75%</option>
+          </select>
+        </label>
+      </div>
+      <span style="color:var(--muted);">Incl. 1.0725% tax + CFD + HOA</span>
+    </section>
+
+    <main id="panel-shortlist"></main>
+    <main id="panel-compare" class="hidden"></main>
+    <main id="panel-all" class="hidden">
+      <input id="q" type="search" placeholder="Search address, village, or note..." oninput="renderAll()" />
+      <div id="chips" class="chips"></div>
+      <div id="all-list"></div>
+    </main>
+    <main id="panel-calc" class="hidden"></main>
+  </div>
+
+  <div id="modal-bg" class="hidden" onclick="closeModal(event)">
+    <div id="modal" onclick="event.stopPropagation()"></div>
+  </div>
+  <div id="toast" class="hidden"></div>
+
+  <script>
+    const PIN_HASH = '73811a3095d4e5aab73cd23356f61a83f224a48eb7126ab9c7b080c8e0ca924d';
+    const AUTH_KEY = 'irvine_homes_unlocked_v1';
+    const STATE_KEY = 'irvine_homes_state_v2';
+    let pinBuf = '';
+
+    async function sha256Hex(str) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    function renderPinDots() {
+      document.querySelectorAll('#pin-dots .pin-dot').forEach((d, i) => d.classList.toggle('filled', i < pinBuf.length));
+    }
+    async function pinTap(d) {
+      if (pinBuf.length >= 4) return;
+      pinBuf += d;
+      document.getElementById('pin-err').textContent = '';
+      renderPinDots();
+      if (pinBuf.length === 4) {
+        const h = await sha256Hex('irvine:' + pinBuf);
+        if (h === PIN_HASH) {
+          localStorage.setItem(AUTH_KEY, '1');
+          unlockApp();
+        } else {
+          document.getElementById('pin-err').textContent = 'Incorrect passcode — try again';
+          pinBuf = '';
+          setTimeout(renderPinDots, 250);
+        }
+      }
+    }
+    function pinBack() { pinBuf = pinBuf.slice(0, -1); renderPinDots(); }
+    function pinClear() { pinBuf = ''; document.getElementById('pin-err').textContent = ''; renderPinDots(); }
+    function unlockApp() {
+      document.getElementById('pin-gate').classList.add('hidden');
+      document.getElementById('app').classList.remove('hidden');
+      initApp();
+    }
+
+    const HOMES = [
+      {
+        id: '221-canterbury', tier: 'top', name: '221 Canterbury (Sierra Plan 1)', area: 'Portola Springs · SFH',
+        listPrice: 2005000, targetPrice: 1950000, hoa: 190, cfd: 3550, beds: 3, baths: 2.5, sqft: 2220,
+        lot: '3,218 sf SFH lot', firstFloorBed: false, firstFloorBedText: 'No (all 3 up + loft)',
+        driveway: true, drivewayText: 'Full 2-Car Driveway', schools: 'Loma Ridge (10) → Jeffrey Trail → Portola High',
+        fireZone: 'VHFHSZ', toured: 'Watched 11/30', touredNov30: true,
+        yard: 'Best new-build yard: wide concrete patio + dirt border (easy dog turf), wider street & real SFH land.',
+        kitchen: 'Bosch chef package (fridge incl.), quartz slab, owned solar, dramatic 2-story foyer.',
+        verdict: 'Listed $2.005M (213 DOM since Apr) — Calvin says $1.9s realistic once cross-qualified. True SFH ownership + $190 HOA only.',
+        catchText: 'Only 3 bedrooms (all upstairs) + Portola Springs CAL FIRE Very High Fire Hazard Zone.',
+        link: 'https://drive.google.com/drive/folders/1oFMgkDB4amsoYFQ2XqwIOs8Ojq2P7ERP', linkLabel: 'Watch Sierra Plan 1'
+      },
+      {
+        id: '446-chorus', tier: 'top', name: '446 Chorus', area: 'Great Park · Detached Condo',
+        listPrice: 1898000, targetPrice: 1880000, hoa: 290, cfd: 8800, beds: 4, baths: 4, sqft: 2550,
+        lot: 'End Unit Cul-de-Sac', firstFloorBed: true, firstFloorBedText: 'Yes (Full 1st-fl bed/bath)',
+        driveway: false, drivewayText: 'No (Motor Ct + ~8 Guest Stalls)', schools: 'Cadence Park / Beacon → Portola High',
+        fireZone: 'Clear', toured: 'Watched 11/30', touredNov30: true,
+        yard: '100% concrete L-shaped side yard (smaller than Sawbuck, zero grass) + covered California Room.',
+        kitchen: 'KitchenAid 6-burner & double ovens, wood-slat accents, shutters, water softener.',
+        verdict: 'Best turnkey interior & guest parking (~8 stalls right outside, quiet cul-de-sac end unit, wider feel than Sawbuck). Also listed For Lease.',
+        catchText: 'Tiny all-concrete side yard (no grass) + high Great Park CFD ($8,800/yr).',
+        link: 'https://drive.google.com/drive/folders/1lV15eafOChRERYXhO7lWN9OKCyCkC6lA', linkLabel: 'Watch 446 Chorus'
+      },
+      {
+        id: '379-sawbuck', tier: 'top', name: '379 Sawbuck', area: 'Great Park · Detached Condo',
+        listPrice: 1949000, targetPrice: 1920000, hoa: 290, cfd: 9200, beds: 4, baths: 3.5, sqft: 2580,
+        lot: 'Interior Greenbelt', firstFloorBed: true, firstFloorBedText: 'Yes (1st-fl en-suite)',
+        driveway: false, drivewayText: 'No (Rear Alley 2-Car Epoxy)', schools: 'Cadence Park / Beacon → Portola High',
+        fireZone: 'Clear', toured: 'Watched 11/30', touredNov30: true,
+        yard: 'Turnkey porcelain pavers + artificial turf L-shaped dog run! Front porch faces greenbelt walkway.',
+        kitchen: 'GE Monogram Pro (42" fridge, 6-burner + griddle), huge upstairs loft & laundry room, primary balcony.',
+        verdict: 'Best dog-ready yard & pro kitchen in Great Park; turnkey upgrades already done.',
+        catchText: 'Tight Great Park side-lot walls, rear alley garage, highest CFD of the Top 5 ($9,200/yr).',
+        link: 'https://drive.google.com/drive/folders/1o1fjpAR5FxKvfMaV1iUKfSiP8VXF_bQH', linkLabel: 'Watch 379 Sawbuck'
+      },
+      {
+        id: '4-carson', tier: 'contender', name: '4 Carson (Northwood Park)', area: 'Northwood · SFH ($0 HOA/CFD)',
+        listPrice: 1950000, targetPrice: 1850000, hoa: 0, cfd: 238, beds: 5, baths: 5, sqft: 2586,
+        lot: '5,000 sf SFH lot (1979)', firstFloorBed: true, firstFloorBedText: 'Yes (1st-fl Primary + Bed)',
+        driveway: true, drivewayText: 'Full 2-Car Driveway + Street', schools: 'Northwood Elem (same st) → Sierra Vista → Northwood High',
+        fireZone: 'Clear', toured: 'Watched 11/30', touredNov30: true,
+        yard: 'Big 5,000 sf lot w/ enclosed grass + patio (overgrown now — budget $10k–$15k cleanup); zero-lot left.',
+        kitchen: 'White shaker/quartz flip, NO fridge, budget oven, closed-off 1979 kitchen wall; garage laundry.',
+        verdict: 'Lowest monthly cost + 2 finalized permits (#00985094-RRA, #00987999-RBPR). Seller bought at $1.65M; Calvin targets $1.85M.',
+        catchText: 'Cosmetic 1979 flip (plug-in LED mirror, older HVAC, garage laundry, overgrown yard, seller also open to renting).',
+        link: 'https://drive.google.com/drive/folders/1H9cGh-6L8OAzi2hpICAdXyiJ8cU-2jkJ', linkLabel: 'Watch 4 Carson',
+        extraLink: 'https://portal.onehome.com/en-US/share/3148704F32646', extraLinkLabel: 'View Comps'
+      },
+      {
+        id: '213-birdseye', tier: 'check', name: '213 Birdseye (Fiore Unit 80 / 75)', area: 'Portola Springs · Detached Condo',
+        listPrice: 1649000, targetPrice: 1649000, hoa: 305, cfd: 3500, beds: 3, baths: 2.5, sqft: 2035,
+        lot: '~1,900 sf Det. Condo', firstFloorBed: false, firstFloorBedText: 'No (all 3 up + loft)',
+        driveway: false, drivewayText: 'No (4-Home Motor Court)', schools: 'Loma Ridge (10) → Jeffrey Trail → Portola High',
+        fireZone: 'VHFHSZ', toured: 'Watched 11/30', touredNov30: true,
+        yard: 'Small 100% concrete patio w/ narrow planter beds; zero grass; loud barking neighbor dog on video.',
+        kitchen: 'Wolf 36" 6-burner range, huge pantry wall, vaulted dining ceiling, owned solar.',
+        verdict: 'Lowest entry price ($1.649M Unit 80 / $1.699M Unit 75) with brand-new turnkey Wolf kitchen & owned solar.',
+        catchText: 'Tight 4-home motor court, close 2-story neighbors, 3bd only, small concrete yard, VHFHSZ fire zone.',
+        link: 'https://drive.google.com/drive/folders/10Hrm_GPnwym55PLMzyK5yUaVec_yq1v7', linkLabel: 'Watch Fiore Unit 75'
+      },
+      {
+        id: '136-brambles', tier: 'contender', name: '136 Brambles (Legado)', area: 'Portola Springs · IUSD',
+        listPrice: 1898000, targetPrice: 1898000, hoa: 224, cfd: 3254, beds: 4, baths: 3.5, sqft: 2409,
+        lot: 'Corner Lot', firstFloorBed: true, firstFloorBedText: 'Yes', driveway: false, drivewayText: 'Check (Motor Court)',
+        schools: 'IUSD (10/10)', fireZone: 'VHFHSZ', toured: 'Untoured', touredNov30: false,
+        yard: 'Corner lot with landscaped yard; very quiet street (0.7/10 noise); paid-off solar.',
+        kitchen: 'Modern resale; NO fridge or washer/dryer included.',
+        verdict: 'Verified OC tax roll = flat $3,254/yr CFD + low $224 HOA + paid solar.',
+        catchText: 'No fridge/W&D + CAL FIRE Very High Fire Hazard Zone.',
+        link: 'https://www.realtor.com/realestateandhomes-detail/136-Brambles_Irvine_CA_92618_M25997-74241', linkLabel: 'Open Listing'
+      },
+      {
+        id: '22-hunter', tier: 'contender', name: '22 Hunter (Northwood)', area: 'Northwood · SFH ($0 CFD)',
+        listPrice: 1898000, targetPrice: 1898000, hoa: 65, cfd: 0, beds: 4, baths: 3, sqft: 2350,
+        lot: '~5,000 sf SFH lot', firstFloorBed: false, firstFloorBedText: 'Check', driveway: true, drivewayText: 'Full 2-Car Driveway',
+        schools: 'IUSD (10/10)', fireZone: 'Clear', toured: 'Untoured', touredNov30: false,
+        yard: 'Established SFH lot with real yard & mature trees; low $65 HOA, $0 Mello-Roos.',
+        kitchen: 'Untoured resale.',
+        verdict: 'Zero-Mello-Roos Northwood SFH alternative to 4 Carson if you like Northwood.',
+        catchText: 'Untoured; verify 1st-floor bed and remodel quality.',
+        link: 'https://drive.google.com/drive/folders/1LYwZAIg6N_rlPTrHaDtWWuOWiea-u918', linkLabel: 'Open Folder'
+      },
+      {
+        id: '13-calhoun', tier: 'contender', name: '13 Calhoun (Northwood)', area: 'Northwood · SFH ($0 CFD)',
+        listPrice: 1850000, targetPrice: 1850000, hoa: 65, cfd: 0, beds: 4, baths: 2.5, sqft: 2280,
+        lot: '~5,000 sf SFH lot', firstFloorBed: false, firstFloorBedText: 'Check', driveway: true, drivewayText: 'Full 2-Car Driveway',
+        schools: 'IUSD (10/10)', fireZone: 'Clear', toured: 'Untoured', touredNov30: false,
+        yard: 'Established SFH lot with real yard & trees; low $65 HOA, $0 Mello-Roos.',
+        kitchen: 'Untoured resale.',
+        verdict: 'Zero-Mello-Roos Northwood SFH under $1.9M with lower monthly cost than Great Park.',
+        catchText: 'Untoured; 2.5 baths only.',
+        link: 'https://drive.google.com/drive/folders/1LYwZAIg6N_rlPTrHaDtWWuOWiea-u918', linkLabel: 'Open Folder'
+      },
+      {
+        id: '125-poppyseed', tier: 'check', name: '125 Poppyseed', area: 'Great Park · IUSD',
+        listPrice: 1849000, targetPrice: 1849000, hoa: 290, cfd: 8800, beds: 4, baths: 3.5, sqft: 2450,
+        lot: 'Motor Court', firstFloorBed: true, firstFloorBedText: 'Yes', driveway: false, drivewayText: 'No (Motor Court)',
+        schools: 'Cadence Park / Portola High', fireZone: 'Clear', toured: 'Untoured', touredNov30: false,
+        yard: 'Typical Great Park compact yard.', kitchen: 'Untoured.',
+        verdict: 'Lower list price than 379 Sawbuck / 446 Chorus; worth comparing under $1.85M.',
+        catchText: 'Untoured + high GP CFD.',
+        link: 'https://drive.google.com/drive/folders/1LYwZAIg6N_rlPTrHaDtWWuOWiea-u918', linkLabel: 'Open Folder'
+      },
+      {
+        id: '68-meander', tier: 'check', name: '68 Meander (Eastwood)', area: 'Eastwood Village · IUSD',
+        listPrice: 1899000, targetPrice: 1899000, hoa: 175, cfd: 5500, beds: 4, baths: 3, sqft: 2350,
+        lot: 'Detached Condo', firstFloorBed: true, firstFloorBedText: 'Yes', driveway: false, drivewayText: 'Check',
+        schools: 'Eastwood Elem → Sierra Vista → Northwood High', fireZone: 'Clear', toured: 'Untoured', touredNov30: false,
+        yard: 'Eastwood detached condo; lower HOA ($175) & mid CFD vs Great Park.', kitchen: 'Untoured.',
+        verdict: 'Prime IUSD Northwood High feeder, clear of fire zone, lower HOA/CFD than Great Park.',
+        catchText: 'Untoured.',
+        link: 'https://drive.google.com/drive/folders/1LYwZAIg6N_rlPTrHaDtWWuOWiea-u918', linkLabel: 'Open Folder'
+      },
+      {
+        id: '26-garden-gate', tier: 'check', name: '26 Garden Gate (Woodbury)', area: 'Woodbury · IUSD',
+        listPrice: 1850000, targetPrice: 1850000, hoa: 175, cfd: 4200, beds: 4, baths: 3, sqft: 2300,
+        lot: 'Woodbury Village', firstFloorBed: false, firstFloorBedText: 'Check', driveway: false, drivewayText: 'Check',
+        schools: 'IUSD (10/10)', fireZone: 'Clear', toured: 'Untoured', touredNov30: false,
+        yard: 'Established Woodbury village greenery & parks.', kitchen: 'Untoured.',
+        verdict: 'Jainy liked earlier in WA; top IUSD schools, lower CFD than GP, clear of fire zone.',
+        catchText: 'Untoured.',
+        link: 'https://drive.google.com/drive/folders/1LYwZAIg6N_rlPTrHaDtWWuOWiea-u918', linkLabel: 'Open Folder'
+      },
+      {
+        id: 'sierra-4bd', tier: 'cut', name: 'Sierra 4bd Plans (2X / 2Y / 3)', area: 'Portola Springs · SFH',
+        listPrice: 2495000, targetPrice: 2495000, hoa: 190, cfd: 3550, beds: 4, baths: 4.5, sqft: 2704,
+        lot: '3,154–5,312 sf SFH', firstFloorBed: true, firstFloorBedText: 'Yes', driveway: true, drivewayText: 'Full 2-Car Driveway',
+        schools: 'IUSD (10/10)', fireZone: 'VHFHSZ', toured: 'Price Sheet', touredNov30: false,
+        yard: 'Larger SFH lots.', kitchen: 'New build.',
+        verdict: 'CUT — $2.295M–$2.67M is $300K–$670K over your $2.0M budget cap.',
+        catchText: 'Way over budget + VHFHSZ fire zone.',
+        link: 'https://drive.google.com/drive/folders/1oFMgkDB4amsoYFQ2XqwIOs8Ojq2P7ERP', linkLabel: 'Open Folder'
+      },
+      {
+        id: '251-sawbuck', tier: 'cut', name: '251 Sawbuck', area: 'Great Park · IUSD',
+        listPrice: 1869000, targetPrice: 1869000, hoa: 290, cfd: 9000, beds: 4, baths: 3.5, sqft: 2400,
+        lot: '3-story Alley', firstFloorBed: true, firstFloorBedText: 'Yes', driveway: false, drivewayText: 'No (Alley)',
+        schools: 'IUSD (10/10)', fireZone: 'Clear', toured: 'Watched 11/28', touredNov30: false,
+        yard: 'Compact side yard.', kitchen: 'Standard GP.',
+        verdict: 'CUT — 3 stories (violates max 2-story preference) & dominated by 379 Sawbuck / 446 Chorus.',
+        catchText: '3 stories.',
+        link: 'https://drive.google.com/drive/folders/1E8ROytN87HwSmyl2VwQZs3j3oeGYFcCR', linkLabel: 'Open Folder'
+      },
+      {
+        id: '147-sawbuck', tier: 'cut', name: '147 Sawbuck', area: 'Great Park · IUSD',
+        listPrice: 1799000, targetPrice: 1799000, hoa: 290, cfd: 8800, beds: 3, baths: 2.5, sqft: 2250,
+        lot: 'Compact Alley', firstFloorBed: false, firstFloorBedText: 'No', driveway: false, drivewayText: 'No (Alley)',
+        schools: 'IUSD (10/10)', fireZone: 'Clear', toured: 'Watched 11/28', touredNov30: false,
+        yard: 'Small compact patio.', kitchen: 'Standard GP.',
+        verdict: 'CUT — Smaller 3bd layout & tighter feel than 379 Sawbuck / 446 Chorus.',
+        catchText: '3bd only + tight feel.',
+        link: 'https://drive.google.com/drive/folders/1E8ROytN87HwSmyl2VwQZs3j3oeGYFcCR', linkLabel: 'Open Folder'
+      },
+      {
+        id: '215-sawbuck', tier: 'cut', name: '215 Sawbuck', area: 'Great Park · IUSD',
+        listPrice: 1850000, targetPrice: 1850000, hoa: 290, cfd: 9000, beds: 4, baths: 3.5, sqft: 2380,
+        lot: '3-story Alley', firstFloorBed: true, firstFloorBedText: 'Yes', driveway: false, drivewayText: 'No (Alley)',
+        schools: 'IUSD (10/10)', fireZone: 'Clear', toured: 'Watched 11/28', touredNov30: false,
+        yard: 'Small side patio.', kitchen: 'Standard GP.',
+        verdict: 'CUT — 3 stories; high GP CFD without 379 Sawbuck upgrades/turf.',
+        catchText: '3 stories.',
+        link: 'https://drive.google.com/drive/folders/1E8ROytN87HwSmyl2VwQZs3j3oeGYFcCR', linkLabel: 'Open Folder'
+      },
+      {
+        id: 'alta-plan-3', tier: 'cut', name: 'Alta Plan 3 — Lot 25 (244 Nesting)', area: 'Luna Park · SVUSD',
+        listPrice: 1684990, targetPrice: 1684990, hoa: 260, cfd: 13817, beds: 4, baths: 3, sqft: 2584,
+        lot: 'End Lot Dirt Slab', firstFloorBed: true, firstFloorBedText: 'Yes', driveway: false, drivewayText: 'No (Alley + Guest Bay)',
+        schools: 'SVUSD (6/10)', fireZone: 'Clear', toured: 'Watched 11/28', touredNov30: false,
+        yard: 'End lot backing greenbelt, dirt slab only (Jun 2027 delivery) + ~$80k post-close extras.', kitchen: 'Builder base.',
+        verdict: 'CUT — SVUSD schools (not IUSD), ~$13.8k/yr CFD, 7-month wait, ~$80k cash extras.',
+        catchText: 'SVUSD + $13.8k CFD + dirt yard.',
+        link: 'https://drive.google.com/drive/folders/1E8ROytN87HwSmyl2VwQZs3j3oeGYFcCR', linkLabel: 'Open Folder'
+      },
+      {
+        id: 'aurora-plan-1', tier: 'cut', name: 'Aurora Plan 1 — Lot 25 (204 Briar Moon)', area: 'Luna Park · SVUSD',
+        listPrice: 1950520, targetPrice: 1950520, hoa: 250, cfd: 14500, beds: 4, baths: 4.5, sqft: 2835,
+        lot: '3,901 sf Dirt Lot', firstFloorBed: true, firstFloorBedText: 'Yes', driveway: true, drivewayText: 'Full 2-Car Driveway',
+        schools: 'SVUSD (6/10)', fireZone: 'Clear', toured: 'Watched 11/28', touredNov30: false,
+        yard: 'Raw dirt front & back (6-mo HOA deadline, ~$65k extras).', kitchen: 'Completed spec ($40k credit).',
+        verdict: 'CUT — SVUSD schools, ~$14.5k/yr CFD, breaks $2.0M all-in after dirt yard/blinds/appliances.',
+        catchText: 'SVUSD + $14.5k CFD + raw dirt.',
+        link: 'https://drive.google.com/drive/folders/1E8ROytN87HwSmyl2VwQZs3j3oeGYFcCR', linkLabel: 'Open Folder'
+      },
+      {
+        id: 'alta-plan-2', tier: 'cut', name: 'Alta Plan 2 & Alta 3 Lot 49', area: 'Luna Park · SVUSD',
+        listPrice: 1649990, targetPrice: 1649990, hoa: 260, cfd: 13530, beds: 4, baths: 3, sqft: 2584,
+        lot: 'Interior Dirt Slab', firstFloorBed: true, firstFloorBedText: 'Yes', driveway: false, drivewayText: 'No (Alley)',
+        schools: 'SVUSD (6/10)', fireZone: 'Clear', toured: 'Watched 11/28', touredNov30: false,
+        yard: 'Interior dirt slab with 2-story rear homes staring down.', kitchen: 'Builder base.',
+        verdict: 'CUT — SVUSD + interior lot + ~$13.5k/yr CFD + Jun 2027 wait.',
+        catchText: 'SVUSD + interior dirt slab.',
+        link: 'https://drive.google.com/drive/folders/1E8ROytN87HwSmyl2VwQZs3j3oeGYFcCR', linkLabel: 'Open Folder'
+      }
+    ];
+
+    let state = {
+      tab: 'shortlist', user: 'al', downPct: 20, ratePct: 6.25,
+      cmpA: '221-canterbury', cmpB: '446-chorus',
+      filters: { activeOnly: true, clearFire: false, firstBed: false, driveway: false, under12k: false },
+      votes: {}, notes: {}, offers: {}
+    };
+
+    const VOTES = [
+      { k: 'love', i: '❤️' }, { k: 'like', i: '👍' }, { k: 'maybe', i: '🤔' }, { k: 'pass', i: '👎' }
+    ];
+    const vIcon = k => (VOTES.find(x => x.k === k) || {}).i || '—';
+    const fmtM = n => '$' + Math.round(n).toLocaleString('en-US');
+    const fmtShort = n => '$' + (n / 1e6).toFixed(3).replace(/0+$/, '').replace(/\.$/, '') + 'M';
+
+    function calcMo(h, priceOverride) {
+      const p = priceOverride || state.offers[h.id] || h.targetPrice;
+      const loan = p * (1 - state.downPct / 100);
+      const r = (state.ratePct / 100) / 12;
+      const pi = loan * (r * Math.pow(1 + r, 360)) / (Math.pow(1 + r, 360) - 1);
+      return Math.round(pi + (p * 0.010725 + h.cfd) / 12 + h.hoa);
+    }
+    function badgeHtml(h) {
+      const m = { top: ['b-top', 'TOP PICK'], contender: ['b-cont', 'CONTENDER'], check: ['b-chk', 'CHECK'], cut: ['b-cut', 'CUT'] }[h.tier];
+      return `<span class="badge ${m[0]}">${m[1]}</span>`;
+    }
+    function fireHtml(h) {
+      return h.fireZone === 'Clear'
+        ? '<span class="badge b-top">Fire: Clear</span>'
+        : '<span class="badge b-cut">Fire: VHFHSZ</span>';
+    }
+    function save() {
+      localStorage.setItem(STATE_KEY, JSON.stringify({ user: state.user, votes: state.votes, notes: state.notes, offers: state.offers }));
+    }
+    function load() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STATE_KEY) || '{}');
+        if (s.user) state.user = s.user;
+        if (s.votes) state.votes = s.votes;
+        if (s.notes) state.notes = s.notes;
+        if (s.offers) state.offers = s.offers;
+        if (location.hash.startsWith('#sync=')) {
+          const incoming = JSON.parse(decodeURIComponent(atob(location.hash.slice(6))));
+          if (incoming.votes) {
+            Object.entries(incoming.votes).forEach(([id, v]) => { state.votes[id] = { ...(state.votes[id] || {}), ...v }; });
+          }
+          if (incoming.notes) {
+            Object.entries(incoming.notes).forEach(([id, n]) => { state.notes[id] = { ...(state.notes[id] || {}), ...n }; });
+          }
+          save();
+          history.replaceState(null, '', location.pathname);
+          toast('Merged shared picks!');
+        }
+      } catch (e) {}
+    }
+
+    function setUser(u) {
+      state.user = u; save();
+      document.getElementById('u-al').classList.toggle('active', u === 'al');
+      document.getElementById('u-jainy').classList.toggle('active', u === 'jainy');
+      render();
+    }
+    function switchTab(t) {
+      state.tab = t;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+      ['shortlist', 'compare', 'all', 'calc'].forEach(p => document.getElementById('panel-' + p).classList.toggle('hidden', p !== t));
+      render();
+    }
+    function updateAssumptions() {
+      state.downPct = Number(document.getElementById('sel-down').value);
+      state.ratePct = Number(document.getElementById('sel-rate').value);
+      render();
+    }
+    function vote(id, k, e) {
+      e.stopPropagation();
+      if (!state.votes[id]) state.votes[id] = {};
+      state.votes[id][state.user] = state.votes[id][state.user] === k ? null : k;
+      save(); render();
+    }
+
+    function cardHtml(h, compact) {
+      const offer = state.offers[h.id] || h.targetPrice;
+      const mo = calcMo(h, offer);
+      const v = state.votes[h.id] || {};
+      return `
+        <article class="card" onclick="openModal('${h.id}')">
+          <div class="card-top">
+            <div>
+              <div class="row" style="gap:6px;">${badgeHtml(h)}<span class="sub">${h.toured}</span></div>
+              <h2 class="card-title">${h.name}</h2>
+              <div class="sub">${h.area}</div>
+            </div>
+            <div>
+              <div class="price-mo tabular">${fmtM(mo)}<span style="font-size:11px;font-weight:500;color:var(--muted);">/mo</span></div>
+              <div class="price-sub tabular">${offer !== h.listPrice ? `Offer ${fmtShort(offer)} (List ${fmtShort(h.listPrice)})` : `List ${fmtShort(h.listPrice)}`}</div>
+            </div>
+          </div>
+          <div class="pills">
+            <span class="pill">${h.beds}bd/${h.baths}ba · ${h.sqft.toLocaleString()} sf</span>
+            <span class="pill">HOA $${h.hoa} · CFD $${h.cfd.toLocaleString()}</span>
+            ${fireHtml(h)}
+            ${h.firstFloorBed ? '<span class="pill">1st-Fl Bed</span>' : ''}
+            ${h.driveway ? '<span class="pill">2-Car Driveway</span>' : ''}
+          </div>
+          ${compact ? `<p class="meta-line"><span>${h.verdict}</span></p>` : `
+            <div class="divider">
+              <p class="meta-line"><strong>Yard &amp; Dog:</strong> <span>${h.yard}</span></p>
+              <p class="meta-line" style="margin-bottom:0;"><strong>Catch:</strong> <span>${h.catchText}</span></p>
+            </div>
+          `}
+          <div class="vote-bar" onclick="event.stopPropagation()">
+            <div class="row" style="gap:4px;">
+              ${VOTES.map(o => `<button class="vote-btn ${v[state.user] === o.k ? 'sel' : ''}" onclick="vote('${h.id}','${o.k}',event)">${o.i}</button>`).join('')}
+              <span class="sub" style="margin-left:4px;">Al ${vIcon(v.al)} · Jainy ${vIcon(v.jainy)}</span>
+            </div>
+            <div class="row" style="gap:8px;">
+              ${h.extraLink ? `<a class="link" style="font-size:12px;" href="${h.extraLink}" target="_blank" rel="noopener">${h.extraLinkLabel}</a>` : ''}
+              <a class="btn btn-sec" href="${h.link}" target="_blank" rel="noopener">${h.linkLabel} ↗</a>
+            </div>
+          </div>
+        </article>`;
+    }
+
+    function renderShortlist() {
+      document.getElementById('panel-shortlist').innerHTML = `<div class="grid">${HOMES.filter(h => h.touredNov30).map(h => cardHtml(h, false)).join('')}</div>`;
+    }
+    function renderCompare() {
+      const t5 = HOMES.filter(h => h.touredNov30);
+      const a = HOMES.find(h => h.id === state.cmpA) || t5[0];
+      const b = HOMES.find(h => h.id === state.cmpB) || t5[1];
+      const rows = [
+        ['Verdict', badgeHtml(a), badgeHtml(b)],
+        ['List → Target', `${fmtShort(a.listPrice)} → ${fmtShort(state.offers[a.id] || a.targetPrice)}`, `${fmtShort(b.listPrice)} → ${fmtShort(state.offers[b.id] || b.targetPrice)}`],
+        ['Est. Monthly', `<strong class="tabular">${fmtM(calcMo(a))}/mo</strong>`, `<strong class="tabular">${fmtM(calcMo(b))}/mo</strong>`],
+        ['HOA / CFD', `$${a.hoa}/mo · $${a.cfd.toLocaleString()}/yr`, `$${b.hoa}/mo · $${b.cfd.toLocaleString()}/yr`],
+        ['Layout & Lot', `${a.beds}bd/${a.baths}ba · ${a.sqft.toLocaleString()} sf · ${a.lot}`, `${b.beds}bd/${b.baths}ba · ${b.sqft.toLocaleString()} sf · ${b.lot}`],
+        ['1st-Floor Bed', a.firstFloorBedText, b.firstFloorBedText],
+        ['Driveway', a.drivewayText, b.drivewayText],
+        ['Fire Zone', fireHtml(a), fireHtml(b)],
+        ['Schools', a.schools, b.schools],
+        ['Yard & Dog', a.yard, b.yard],
+        ['Kitchen', a.kitchen, b.kitchen],
+        ['Biggest Catch', a.catchText, b.catchText],
+        ['Video Tour', `<a class="link" href="${a.link}" target="_blank" rel="noopener">${a.linkLabel} ↗</a>`, `<a class="link" href="${b.link}" target="_blank" rel="noopener">${b.linkLabel} ↗</a>`]
+      ];
+      document.getElementById('panel-compare').innerHTML = `
+        <div class="cmp-pickers">
+          <select onchange="state.cmpA=this.value;renderCompare()">${t5.map(h => `<option value="${h.id}" ${h.id === a.id ? 'selected' : ''}>${h.name}</option>`).join('')}</select>
+          <select onchange="state.cmpB=this.value;renderCompare()">${t5.map(h => `<option value="${h.id}" ${h.id === b.id ? 'selected' : ''}>${h.name}</option>`).join('')}</select>
+        </div>
+        <div class="cmp-box">${rows.map(([l, x, y]) => `<div class="cmp-row"><div class="cmp-lbl">${l}</div><div class="cmp-cols"><div>${x}</div><div>${y}</div></div></div>`).join('')}</div>`;
+    }
+    function toggleF(k) { state.filters[k] = !state.filters[k]; renderAll(); }
+    function renderAll() {
+      const defs = [['activeOnly', 'Hide Cuts (11)'], ['clearFire', 'Clear Fire Zone'], ['firstBed', '1st-Fl Bed'], ['driveway', '2-Car Driveway'], ['under12k', '≤ $12K/mo']];
+      document.getElementById('chips').innerHTML = defs.map(([k, l]) => `<button class="chip ${state.filters[k] ? 'on' : ''}" onclick="toggleF('${k}')">${l}</button>`).join('');
+      const q = (document.getElementById('q').value || '').trim().toLowerCase();
+      const list = HOMES.filter(h => {
+        if (state.filters.activeOnly && h.tier === 'cut') return false;
+        if (state.filters.clearFire && h.fireZone !== 'Clear') return false;
+        if (state.filters.firstBed && !h.firstFloorBed) return false;
+        if (state.filters.driveway && !h.driveway) return false;
+        if (state.filters.under12k && calcMo(h) > 12000) return false;
+        if (q && !(h.name + ' ' + h.area + ' ' + h.verdict + ' ' + h.catchText + ' ' + h.schools).toLowerCase().includes(q)) return false;
+        return true;
+      });
+      document.getElementById('all-list').innerHTML = list.length
+        ? `<div class="sub" style="margin-bottom:8px;">Showing ${list.length} of ${HOMES.length} homes · tap any card to adjust offer price or add notes</div><div class="grid">${list.map(h => cardHtml(h, true)).join('')}</div>`
+        : `<div class="card" style="text-align:center;color:var(--muted);">No homes match these filters.</div>`;
+    }
+    function renderCalc() {
+      const t5 = HOMES.filter(h => h.touredNov30);
+      document.getElementById('panel-calc').innerHTML = `
+        <div class="card" style="cursor:default;margin-bottom:12px;">
+          <h2 class="card-title" style="margin:0;">Top 5 Monthly Comparison (${state.downPct}% down · ${state.ratePct}%)</h2>
+          ${t5.map(h => {
+            const p = state.offers[h.id] || h.targetPrice, mo = calcMo(h, p), pct = Math.min(100, Math.round((mo / 13500) * 100));
+            return `<div><div style="display:flex;justify-content:space-between;font-size:12px;"><strong>${h.name} <span style="font-weight:400;color:var(--muted);">(${fmtShort(p)})</span></strong><strong class="tabular">${fmtM(mo)}/mo</strong></div><div class="bar-track"><div class="bar-fill ${h.fireZone === 'Clear' ? '' : 'warn'}" style="width:${pct}%"></div></div></div>`;
+          }).join('')}
+          <div class="sub">Excludes home insurance (Portola Springs VHFHSZ fire insurance is typically higher).</div>
+        </div>
+        <div class="card" style="cursor:default;">
+          <h2 class="card-title" style="margin:0;">Calvin's Dec 1 Notes &amp; Links</h2>
+          <div class="stat-box"><div class="v">1. Sierra Plan 1 (221 Canterbury) vs. Fiore (213 Birdseye)</div><div class="sub" style="margin-top:3px;">Sierra is a true SFH (own the land + 200 sf bigger, $190 HOA); Fiore is a detached condo ($305 HOA). Tax rate ~1.25–1.28%. Listed $2.005M since Apr (213 DOM) — Calvin says <strong>$1.9s is realistic</strong> once cross-qualified.</div></div>
+          <div class="stat-box"><div class="v">2. 4 Carson (Northwood) — Permits &amp; Target</div><div class="sub" style="margin-top:3px;">2 city permits inspected &amp; finalized: <code>#00985094-RRA</code> &amp; <code>#00987999-RBPR</code>. Seller bought at $1.65M (open to renting); Calvin recommends <strong>$1.85M</strong>. <a class="link" href="https://portal.onehome.com/en-US/share/3148704F32646" target="_blank" rel="noopener">View OneHome Comps ↗</a></div></div>
+          <div class="stat-box"><div class="v">3. Master Google Sheet</div><div class="sub" style="margin-top:3px;"><a class="link" href="https://docs.google.com/spreadsheets/d/14aRBYQUPj5ctu1uQW_MJIePmbOsgKhUFp4HTWXX7iAk/edit" target="_blank" rel="noopener">Open Irvine Home Search Tracker Sheet ↗</a></div></div>
+        </div>`;
+    }
+
+    function openModal(id) {
+      const h = HOMES.find(x => x.id === id);
+      const offer = state.offers[h.id] || h.targetPrice;
+      const minO = Math.round(h.listPrice * 0.85 / 5000) * 5000;
+      const maxO = Math.round(h.listPrice * 1.05 / 5000) * 5000;
+      const myN = (state.notes[h.id] && state.notes[h.id][state.user]) || '';
+      const otherU = state.user === 'al' ? 'jainy' : 'al';
+      const otherN = (state.notes[h.id] && state.notes[h.id][otherU]) || '';
+      document.getElementById('modal').innerHTML = `
+        <div class="card-top">
+          <div><div class="row" style="gap:6px;">${badgeHtml(h)} ${fireHtml(h)}</div><h2 class="card-title" style="font-size:17px;">${h.name}</h2><div class="sub">${h.area} · ${h.schools}</div></div>
+          <button class="btn btn-sec" onclick="closeModal()">Close</button>
+        </div>
+        <div class="stat-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span class="k">Test Offer Price</span>
+            <strong id="m-offer" class="tabular">${fmtM(offer)} → ${fmtM(calcMo(h, offer))}/mo</strong>
+          </div>
+          <input type="range" min="${minO}" max="${maxO}" step="5000" value="${offer}" oninput="setOffer('${h.id}',Number(this.value))" />
+          <div style="display:flex;justify-content:space-between;" class="sub tabular"><span>${fmtShort(minO)}</span><span>List ${fmtShort(h.listPrice)}</span><span>${fmtShort(maxO)}</span></div>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-box"><div class="k">Layout</div><div class="v">${h.beds}bd/${h.baths}ba · ${h.sqft.toLocaleString()} sf</div></div>
+          <div class="stat-box"><div class="k">HOA / Mello-Roos</div><div class="v">$${h.hoa}/mo · $${h.cfd.toLocaleString()}/yr</div></div>
+          <div class="stat-box"><div class="k">1st-Floor Bed</div><div class="v">${h.firstFloorBedText}</div></div>
+          <div class="stat-box"><div class="k">Driveway</div><div class="v">${h.drivewayText}</div></div>
+        </div>
+        <div style="font-size:12px;">
+          <p class="meta-line"><strong>Yard &amp; Dog:</strong> <span>${h.yard}</span></p>
+          <p class="meta-line"><strong>Kitchen:</strong> <span>${h.kitchen}</span></p>
+          <p class="meta-line"><strong>Verdict:</strong> <span>${h.verdict}</span></p>
+          <p class="meta-line"><strong>Catch:</strong> <span>${h.catchText}</span></p>
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">${state.user === 'al' ? 'Al' : 'Jainy'}'s Note</label>
+          <textarea rows="2" placeholder="Add your note..." oninput="setNote('${h.id}',this.value)">${myN}</textarea>
+          ${otherN ? `<p class="sub" style="margin-top:6px;"><strong>${otherU === 'al' ? 'Al' : 'Jainy'}:</strong> ${otherN}</p>` : ''}
+        </div>
+        <div class="row">
+          <a class="btn btn-primary" style="flex:1;padding:10px;" href="${h.link}" target="_blank" rel="noopener">${h.linkLabel} ↗</a>
+          ${h.extraLink ? `<a class="btn btn-sec" style="padding:10px 14px;" href="${h.extraLink}" target="_blank" rel="noopener">${h.extraLinkLabel} ↗</a>` : ''}
+        </div>`;
+      document.getElementById('modal-bg').classList.remove('hidden');
+    }
+    function setOffer(id, val) {
+      state.offers[id] = val; save();
+      const h = HOMES.find(x => x.id === id);
+      document.getElementById('m-offer').textContent = `${fmtM(val)} → ${fmtM(calcMo(h, val))}/mo`;
+      render();
+    }
+    function setNote(id, txt) {
+      if (!state.notes[id]) state.notes[id] = {};
+      state.notes[id][state.user] = txt; save();
+    }
+    function closeModal(e) {
+      if (!e || e.target.id === 'modal-bg') document.getElementById('modal-bg').classList.add('hidden');
+    }
+    function sharePicks() {
+      const payload = btoa(encodeURIComponent(JSON.stringify({ votes: state.votes, notes: state.notes })));
+      const syncUrl = location.origin + location.pathname + '#sync=' + payload;
+      const lines = [`Irvine Home Search (${state.user === 'al' ? 'Al' : 'Jainy'}'s Picks):`];
+      let n = 0;
+      HOMES.forEach(h => {
+        const v = state.votes[h.id]?.[state.user], nt = state.notes[h.id]?.[state.user];
+        if (v || nt) { n++; lines.push(`${vIcon(v)} ${h.name} (${fmtM(calcMo(h))}/mo)${nt ? ' — ' + nt : ''}`); }
+      });
+      if (!n) lines.push('(Tap ❤️/👍/🤔/👎 on homes to vote!)');
+      lines.push('\nOpen & merge picks: ' + syncUrl);
+      const txt = lines.join('\n');
+      if (navigator.share) {
+        navigator.share({ title: 'Irvine Home Search Picks', text: txt }).catch(() => copyText(txt));
+      } else {
+        copyText(txt);
+      }
+    }
+    function copyText(txt) {
+      navigator.clipboard?.writeText(txt).then(() => toast('Copied picks + sync link for WhatsApp!'));
+    }
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.remove('hidden');
+      clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.add('hidden'), 2500);
+    }
+    function render() {
+      if (state.tab === 'shortlist') renderShortlist();
+      else if (state.tab === 'compare') renderCompare();
+      else if (state.tab === 'all') renderAll();
+      else renderCalc();
+    }
+    function initApp() {
+      load(); setUser(state.user); switchTab('shortlist');
+    }
+
+    if (localStorage.getItem(AUTH_KEY) === '1') {
+      unlockApp();
+    }
+  </script>
+</body>
+</html>
